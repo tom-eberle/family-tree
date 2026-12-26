@@ -40,8 +40,18 @@ button:disabled{opacity:.6;cursor:default}
 <script>
 (() => {
   const $ = s => document.querySelector(s), enc = new TextEncoder();
-  // Language: ?lang=fr or ?lang=en wins and is remembered (the tree reads the same setting); else the browser's language.
-  const LANG = (() => { let l; try { l = new URLSearchParams(location.search).get('lang'); if (l === 'fr' || l === 'en') localStorage.setItem('ft-lang', l); else l = localStorage.getItem('ft-lang'); } catch {} return l === 'fr' || l === 'en' ? l : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; })();
+  // Keep the same language preference when opening the encrypted tree.
+  const LANG = (() => {
+    const supported = ['en', 'fr', 'de'];
+    let language;
+    try {
+      language = new URLSearchParams(location.search).get('lang');
+      if (supported.includes(language)) localStorage.setItem('ft-lang', language);
+      else language = localStorage.getItem('ft-lang');
+    } catch {}
+    if (!supported.includes(language)) language = (navigator.language || '').toLowerCase().split('-')[0];
+    return supported.includes(language) ? language : 'en';
+  })();
   const FRS = {
     'Family tree': 'Arbre familial', 'Opening…': 'Ouverture…', 'Open': 'Ouvrir',
     'This page is private. Enter the password you were given.': 'Cette page est privée. Saisissez le mot de passe que vous avez reçu.',
@@ -51,7 +61,17 @@ button:disabled{opacity:.6;cursor:default}
     'This device is locked again.': 'Cet appareil est de nouveau verrouillé.',
     'This browser cannot open the page. Please use Safari, Chrome, Edge or Firefox, and not a private window.': 'Ce navigateur ne peut pas ouvrir la page. Utilisez Safari, Chrome, Edge ou Firefox, hors navigation privée.'
   };
-  const T = s => (LANG === 'fr' && FRS[s]) || s;
+  const DES = {
+    'Family tree': 'Stammbaum', 'Opening…': 'Wird geöffnet…', 'Open': 'Öffnen',
+    'This page is private. Enter the password you were given.': 'Diese Seite ist privat. Gib das Passwort ein, das du erhalten hast.',
+    'That password did not work.': 'Das Passwort ist falsch.',
+    'Could not connect. Check the internet and try again.': 'Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.',
+    'Something went wrong. Please try again, in a normal (not private) window.': 'Ein Fehler ist aufgetreten. Versuche es in einem normalen Browserfenster erneut.',
+    'This device is locked again.': 'Der Stammbaum ist auf diesem Gerät wieder gesperrt.',
+    'This browser cannot open the page. Please use Safari, Chrome, Edge or Firefox, and not a private window.': 'Diese Seite lässt sich in diesem Browser nicht öffnen. Verwende Safari, Chrome, Edge oder Firefox in einem normalen Browserfenster.'
+  };
+  const labels = ({fr: FRS, de: DES})[LANG] || {};
+  const T = s => labels[s] || s;
   document.documentElement.lang = LANG; document.title = T('Family tree'); $('h1').textContent = T('Family tree'); $('#go').textContent = T('Open');
   $('#lead').textContent = T('Opening…');
   const lead = $('#lead'), form = $('#f'), msg = $('#msg'), go = $('#go'), pw = $('#pw');
@@ -78,7 +98,7 @@ button:disabled{opacity:.6;cursor:default}
     const reg = await navigator.serviceWorker.register('sw.js', {scope: './'});
     await navigator.serviceWorker.ready;
     const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage('reset');
-    location.replace('app/' + (location.hash && location.hash !== '#lock' ? location.hash : ''));
+    location.replace('app/?lang=' + LANG + (location.hash && location.hash !== '#lock' ? location.hash : ''));
   };
   const ask = text => { lead.textContent = T('This page is private. Enter the password you were given.'); form.hidden = false; msg.textContent = text || ''; go.disabled = false; go.textContent = T('Open'); pw.focus(); };
   const NET = T('Could not connect. Check the internet and try again.');
