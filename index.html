@@ -29,7 +29,7 @@ button:disabled{opacity:.6;cursor:default}
 <main>
   <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28A14 14 0 0 1 2 14h14z" fill="#cfc3b2"/><path d="M2 14A14 14 0 0 1 16 2v12z" fill="#a9d6a6"/><path d="M16 2a14 14 0 0 1 14 12H16z" fill="#a5bfd6"/><path d="M30 14a14 14 0 0 1-14 14V14z" fill="#d9b4bb"/></svg>
   <h1>Family tree</h1>
-  <p id="lead">This browser is too old to open the page. Please use a newer phone or computer.</p>
+  <p id="lead">This browser is too old to open the page. Please use a newer phone or computer.<br>Ce navigateur est trop ancien pour ouvrir la page.</p>
   <form id="f" hidden autocomplete="off">
     <label for="pw">Password · Passwort · Mot de passe</label>
     <input id="pw" name="pw" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
@@ -40,7 +40,20 @@ button:disabled{opacity:.6;cursor:default}
 <script>
 (() => {
   const $ = s => document.querySelector(s), enc = new TextEncoder();
-  $('#lead').textContent = 'Opening…';
+  // Language: ?lang=fr or ?lang=en wins and is remembered (the tree reads the same setting); else the browser's language.
+  const LANG = (() => { let l; try { l = new URLSearchParams(location.search).get('lang'); if (l === 'fr' || l === 'en') localStorage.setItem('ft-lang', l); else l = localStorage.getItem('ft-lang'); } catch {} return l === 'fr' || l === 'en' ? l : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; })();
+  const FRS = {
+    'Family tree': 'Arbre familial', 'Opening…': 'Ouverture…', 'Open': 'Ouvrir',
+    'This page is private. Enter the password you were given.': 'Cette page est privée. Saisissez le mot de passe que vous avez reçu.',
+    'That password did not work.': 'Ce mot de passe ne fonctionne pas.',
+    'Could not connect. Check the internet and try again.': 'Connexion impossible. Vérifiez votre connexion Internet et réessayez.',
+    'Something went wrong. Please try again, in a normal (not private) window.': 'Un problème est survenu. Réessayez dans une fenêtre normale (pas en navigation privée).',
+    'This device is locked again.': 'Cet appareil est de nouveau verrouillé.',
+    'This browser cannot open the page. Please use Safari, Chrome, Edge or Firefox, and not a private window.': 'Ce navigateur ne peut pas ouvrir la page. Utilisez Safari, Chrome, Edge ou Firefox, hors navigation privée.'
+  };
+  const T = s => (LANG === 'fr' && FRS[s]) || s;
+  document.documentElement.lang = LANG; document.title = T('Family tree'); $('h1').textContent = T('Family tree'); $('#go').textContent = T('Open');
+  $('#lead').textContent = T('Opening…');
   const lead = $('#lead'), form = $('#f'), msg = $('#msg'), go = $('#go'), pw = $('#pw');
   const norm = s => s.normalize('NFKC').toUpperCase().replace(/[\s\-\u2010-\u2015]/g, '');
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -67,25 +80,25 @@ button:disabled{opacity:.6;cursor:default}
     const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage('reset');
     location.replace('app/' + (location.hash && location.hash !== '#lock' ? location.hash : ''));
   };
-  const ask = text => { lead.textContent = 'This page is private. Enter the password you were given.'; form.hidden = false; msg.textContent = text || ''; go.disabled = false; go.textContent = 'Open'; pw.focus(); };
-  const NET = 'Could not connect. Check the internet and try again.';
+  const ask = text => { lead.textContent = T('This page is private. Enter the password you were given.'); form.hidden = false; msg.textContent = text || ''; go.disabled = false; go.textContent = T('Open'); pw.focus(); };
+  const NET = T('Could not connect. Check the internet and try again.');
 
   if (!('serviceWorker' in navigator) || !window.indexedDB || !(window.crypto && crypto.subtle)) {
-    lead.textContent = 'This browser cannot open the page. Please use Safari, Chrome, Edge or Firefox, and not a private window.';
+    lead.textContent = T('This browser cannot open the page. Please use Safari, Chrome, Edge or Firefox, and not a private window.');
     return;
   }
   form.addEventListener('submit', async e => {
     e.preventDefault(); if (!norm(pw.value)) return;
-    go.disabled = true; go.textContent = 'Opening…'; msg.textContent = '';
+    go.disabled = true; go.textContent = T('Opening…'); msg.textContent = '';
     try {
       const key = await derive(pw.value);
-      if (!(await check(key))) return ask('That password did not work.');
+      if (!(await check(key))) return ask(T('That password did not work.'));
       await putKey(key); pw.value = ''; await enter();
-    } catch (err) { ask(err && err.message === 'net' ? NET : 'Something went wrong. Please try again, in a normal (not private) window.'); }
+    } catch (err) { ask(err && err.message === 'net' ? NET : T('Something went wrong. Please try again, in a normal (not private) window.')); }
   });
   (async () => {
     try {
-      if (location.hash === '#lock') { await delKey(); const reg = await navigator.serviceWorker.getRegistration('./'); if (reg && reg.active) reg.active.postMessage('reset'); history.replaceState(null, '', location.pathname); return ask('This device is locked again.'); }
+      if (location.hash === '#lock') { await delKey(); const reg = await navigator.serviceWorker.getRegistration('./'); if (reg && reg.active) reg.active.postMessage('reset'); history.replaceState(null, '', location.pathname); return ask(T('This device is locked again.')); }
       const key = await getKey();
       if (key && await check(key)) return await enter();
       if (key) await delKey();

@@ -38,7 +38,7 @@ async function serve(req, rel) {
   } catch (e) {
     if (!(e instanceof Locked)) return text('Could not load. Check the internet and reload the page.', 503);
     key = null; man = null; await kv('readwrite', s => s.delete('key')).catch(() => {});
-    return req.mode === 'navigate' ? Response.redirect(SCOPE, 302) : text('Locked', 401);
+    return req.mode === 'navigate' ? Response.redirect(SCOPE + new URL(req.url).search, 302) : text('Locked', 401);
   }
 }
 
