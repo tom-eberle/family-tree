@@ -30,10 +30,10 @@ button:disabled{opacity:.6;cursor:default}
   <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28A14 14 0 0 1 2 14h14z" fill="#cfc3b2"/><path d="M2 14A14 14 0 0 1 16 2v12z" fill="#a9d6a6"/><path d="M16 2a14 14 0 0 1 14 12H16z" fill="#a5bfd6"/><path d="M30 14a14 14 0 0 1-14 14V14z" fill="#d9b4bb"/></svg>
   <h1>Family tree</h1>
   <p id="lead">This browser is too old to open the page. Please use a newer phone or computer.<br>Ce navigateur est trop ancien pour ouvrir la page.</p>
-  <form id="f" hidden autocomplete="off">
+  <form id="f" hidden>
     <label for="pw">Password · Passwort · Mot de passe</label>
-    <input id="pw" name="pw" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
-    <button id="go">Open</button>
+    <input id="pw" name="pw" type="password" autocomplete="current-password" autocorrect="off" spellcheck="false" required>
+    <button id="go" type="submit">Open</button>
   </form>
   <div id="msg" role="alert"></div>
 </main>
